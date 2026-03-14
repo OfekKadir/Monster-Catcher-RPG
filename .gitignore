@@ -1,0 +1,30 @@
+# Java - קבצים מקומפלים
+*.class
+*.log
+*.ctxt
+*.jar
+*.war
+*.ear
+bin/
+build/
+target/
+
+# IDEs - הגדרות אישיות של סביבת העבודה
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+.DS_Store
+
+# Web & Vercel
+node_modules/
+.vercel
+.env
+dist/
+out/
+
+# Antigravity specific (אם המנוע מייצר קבצי קאש או לוגים)
+*.tmp
+temp/

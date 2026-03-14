@@ -1,0 +1,1085 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: #222;
+    color: #333;
+    font-family: 'Press Start 2P', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    /* Retro 16-bit look scaling */
+    image-rendering: pixelated;
+    background-color: #000;
+}
+
+/* Dynamic Battle Background Props */
+#battle-bg-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    transition: filter 0.5s ease-in-out, opacity 0.5s ease-in-out;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+    /* Behind the canvas */
+}
+
+#battle-bg-layer.active {
+    opacity: 1;
+}
+
+canvas {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* --- Battle UI Overlay --- */
+#battle-ui {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    /* Transparent tint so 3D background is visible */
+    background: rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-bottom: 140px;
+    /* Prevents dialogue box overlap */
+    z-index: 10;
+}
+
+.status-panel {
+    background-color: #f8f8f8;
+    border: 4px solid #484848;
+    border-radius: 8px;
+    padding: 10px;
+    width: 280px;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.2);
+}
+
+.creature-name {
+    font-size: 14px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.hp-bar-container {
+    background-color: #484848;
+    border: 2px solid #282828;
+    border-radius: 4px;
+    height: 12px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+.hp-bar-fill {
+    background-color: #48f848;
+    /* Green */
+    height: 100%;
+    width: 100%;
+    transition: width 0.3s ease-in-out, background-color 0.3s ease-in-out;
+}
+
+.ep-bar-container {
+    background-color: #282828;
+    border: 2px solid #181818;
+    border-radius: 4px;
+    height: 8px;
+    /* Slightly thinner than HP */
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.ep-bar-fill {
+    background-color: #4888f8;
+    /* Blue for energy/mana */
+    height: 100%;
+    width: 100%;
+    transition: width 0.3s ease-in-out;
+}
+
+.xp-bar-container {
+    background-color: #282828;
+    border: 2px solid #181818;
+    border-radius: 4px;
+    height: 6px;
+    /* Thinnest bar */
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.xp-bar-fill {
+    background-color: #c948f8;
+    /* Purple for experience */
+    height: 100%;
+    width: 0%;
+    transition: width 0.5s ease-out;
+}
+
+.hp-text {
+    font-size: 10px;
+    text-align: right;
+    margin-top: 6px;
+}
+
+/* Animations for slide in */
+.animated-slide-down {
+    animation: slideDown 0.8s ease forwards;
+}
+
+.animated-slide-up {
+    animation: slideUp 0.8s ease forwards;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(50px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Layout for top and bottom of battle */
+.battle-top {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px;
+    align-items: flex-start;
+}
+
+.battle-bottom {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px;
+    align-items: flex-end;
+}
+
+/* Sprite Containers */
+.sprite-container {
+    width: 120px;
+    height: 120px;
+    position: relative;
+}
+
+/* Dialogue Box */
+#dialogue-box {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 120px;
+    background-color: #f8f8f8;
+    border-top: 6px solid #484848;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.3);
+}
+
+#dialogue-text {
+    font-size: 18px;
+    /* Increased size for full screen */
+    line-height: 1.5;
+    width: 60%;
+}
+
+#action-menu {
+    display: flex;
+    flex-direction: row;
+    /* Switch to row for more buttons */
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 35%;
+}
+
+.action-btn {
+    background-color: #f8f8f8;
+    border: 3px solid #d0d0d0;
+    padding: 12px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    flex: 1 1 40%;
+    /* Take up approx half width */
+    text-align: center;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-color 0.1s;
+}
+
+.action-btn:hover {
+    background-color: #e0e0e0;
+    border-color: #333;
+}
+
+.action-btn:active {
+    background-color: #c0c0c0;
+}
+
+/* Party Switch Menu */
+#party-menu,
+#move-menu {
+    flex-direction: column;
+    overflow-y: auto;
+    max-height: 100px;
+    width: 35%;
+    gap: 4px;
+    padding-right: 8px;
+    /* Room for scrollbar so it doesn't overlap icons */
+}
+
+.party-btn {
+    background-color: #f8f8f8;
+    border: 2px solid #d0d0d0;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 10px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.party-btn:hover:not(:disabled) {
+    background-color: #e0e0e0;
+    border-color: #333;
+}
+
+.cancel-btn {
+    text-align: center;
+    background-color: #ffcccc;
+}
+
+/* Flash effect */
+#battle-flash {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: white;
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.flash-anim {
+    animation: flash 1.5s ease-out;
+}
+
+@keyframes flash {
+    0% {
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 1;
+    }
+
+    20% {
+        opacity: 0;
+    }
+
+    30% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+/* Phase 5: Dynamic Camera and VFX */
+
+/* Camera Zooms (Removed to prevent UI artifacting) */
+
+/* VFX Base */
+.vfx-particle {
+    position: absolute;
+    pointer-events: none;
+    z-index: 100;
+}
+
+/* Fire Particle Effect base div */
+.vfx-fire {
+    width: 20px;
+    height: 20px;
+    background-color: #f84848;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #f8d030;
+    opacity: 0.8;
+}
+
+@keyframes shootFire {
+    0% {
+        transform: scale(0.5);
+        opacity: 0.8;
+    }
+
+    50% {
+        transform: scale(2) rotate(45deg);
+        opacity: 1;
+        background-color: #f8d030;
+    }
+
+    100% {
+        transform: scale(0) rotate(90deg);
+        opacity: 0;
+    }
+}
+
+/* Water Particle Effect */
+.vfx-water {
+    width: 15px;
+    height: 15px;
+    background-color: #38b0f8;
+    border-radius: 50%;
+    opacity: 0.9;
+}
+
+@keyframes shootWater {
+    0% {
+        transform: translateY(0) scale(0.2);
+        opacity: 0;
+    }
+
+    50% {
+        transform: translateY(-50px) scale(2);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-80px) scale(0.5);
+        opacity: 0;
+    }
+}
+
+/* General Slash */
+.vfx-slash {
+    width: 4px;
+    height: 60px;
+    background-color: white;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+    transform: rotate(45deg);
+    opacity: 0;
+}
+
+@keyframes slashAnim {
+    0% {
+        transform: scale(0.5) rotate(45deg);
+        opacity: 0;
+        height: 10px;
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(2) rotate(45deg);
+        height: 80px;
+    }
+
+    100% {
+        transform: scale(0) rotate(45deg);
+        opacity: 0;
+        height: 10px;
+    }
+}
+
+/* CINEMATIC CATCH ANIMATION */
+
+/* The sleek capsule itself */
+.catch-capsule {
+    position: absolute;
+    width: 20px;
+    height: 35px;
+    background: linear-gradient(135deg, #e0e0e0 0%, #b0b0b0 40%, #202020 45%, #e02020 50%, #800000 100%);
+    border-radius: 10px;
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5), inset 0 0 8px rgba(255, 255, 255, 0.8);
+    z-index: 1000;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: center;
+}
+
+/* Bright laser flash from the capsule opening */
+.capsule-flash {
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 1) 0%, rgba(200, 50, 50, 0.8) 20%, rgba(0, 0, 0, 0) 70%);
+    border-radius: 50%;
+    z-index: 999;
+    pointer-events: none;
+    opacity: 0;
+    mix-blend-mode: screen;
+}
+
+/* Success particle star */
+.catch-star {
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    background-color: #ffd700;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    z-index: 1001;
+    pointer-events: none;
+    box-shadow: 0 0 10px #ffe066;
+}
+
+@keyframes capsuleArc {
+    0% {
+        transform: translate(20vw, 80vh) scale(0.5) rotate(-30deg);
+        opacity: 1;
+    }
+
+    50% {
+        transform: translate(50vw, 30vh) scale(1.5) rotate(180deg);
+    }
+
+    100% {
+        transform: translate(75vw, 20vh) scale(1) rotate(360deg);
+        opacity: 1;
+    }
+}
+
+@keyframes capsuleOpenFlash {
+    0% {
+        transform: scale(0.1);
+        opacity: 0;
+    }
+
+    20% {
+        transform: scale(1.5);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(0);
+        opacity: 0;
+    }
+}
+
+@keyframes monsterDigitize {
+    0% {
+        filter: brightness(1) sepia(0) hue-rotate(0deg);
+        transform: scale(1);
+    }
+
+    30% {
+        filter: brightness(3) sepia(1) hue-rotate(300deg);
+        transform: scale(1.2) translateY(-20px);
+    }
+
+    100% {
+        filter: brightness(5) saturate(0%);
+        transform: scale(0) rotate(180deg);
+        opacity: 0;
+    }
+}
+
+@keyframes monsterBreakout {
+    0% {
+        filter: brightness(5);
+        transform: scale(0);
+        opacity: 0;
+    }
+
+    50% {
+        filter: brightness(3) sepia(1) hue-rotate(0deg);
+        transform: scale(1.2);
+        opacity: 1;
+    }
+
+    100% {
+        filter: brightness(1);
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes capsuleDropAndShake {
+
+    /* Drop straight down */
+    0% {
+        transform: translate(75vw, 20vh) scale(1);
+    }
+
+    10% {
+        transform: translate(75vw, 40vh) scale(1);
+    }
+
+    15% {
+        transform: translate(75vw, 38vh) scale(1);
+    }
+
+    /* tiny bounce */
+    20% {
+        transform: translate(75vw, 40vh) scale(1) rotate(0deg);
+    }
+
+    /* Shake 1 */
+    30% {
+        transform: translate(75vw, 40vh) rotate(20deg);
+        box-shadow: 0 0 20px red;
+    }
+
+    35% {
+        transform: translate(75vw, 40vh) rotate(-20deg);
+        box-shadow: 0 0 0px red;
+    }
+
+    40% {
+        transform: translate(75vw, 40vh) rotate(0deg);
+    }
+
+    /* Pause */
+
+    /* Shake 2 */
+    60% {
+        transform: translate(75vw, 40vh) rotate(20deg);
+        box-shadow: 0 0 20px red;
+    }
+
+    65% {
+        transform: translate(75vw, 40vh) rotate(-20deg);
+        box-shadow: 0 0 0px red;
+    }
+
+    70% {
+        transform: translate(75vw, 40vh) rotate(0deg);
+    }
+
+    /* Pause */
+
+    /* Shake 3 */
+    85% {
+        transform: translate(75vw, 40vh) rotate(20deg);
+        box-shadow: 0 0 20px red;
+    }
+
+    90% {
+        transform: translate(75vw, 40vh) rotate(-20deg);
+        box-shadow: 0 0 0px red;
+    }
+
+    100% {
+        transform: translate(75vw, 40vh) rotate(0deg);
+    }
+}
+
+@keyframes capsuleCaught {
+    0% {
+        transform: translate(75vw, 40vh);
+        filter: brightness(1);
+    }
+
+    50% {
+        transform: translate(75vw, 40vh) scale(1.1);
+        filter: brightness(3);
+        box-shadow: 0 0 30px green;
+    }
+
+    100% {
+        transform: translate(75vw, 40vh) scale(1);
+        filter: brightness(1.5);
+        box-shadow: 0 0 15px gold;
+    }
+}
+
+@keyframes starBurst {
+    0% {
+        transform: translate(75vw, 40vh) scale(0);
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate(var(--tx), var(--ty)) scale(1.5) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+@keyframes capsuleShatter {
+    0% {
+        transform: translate(75vw, 40vh) scale(1);
+        opacity: 1;
+        filter: brightness(3);
+    }
+
+    100% {
+        transform: translate(75vw, 40vh) scale(2);
+        opacity: 0;
+        filter: brightness(1);
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MOVE VFX LIBRARY  –  one class + keyframe set per move
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Screen-shake overlay (applied to battle-ui root) ─────── */
+@keyframes screenShake {
+    0%,100% { transform: translate(0,0); }
+    15%      { transform: translate(-6px, 4px); }
+    30%      { transform: translate(6px, -4px); }
+    45%      { transform: translate(-4px, 6px); }
+    60%      { transform: translate(4px, -6px); }
+    75%      { transform: translate(-2px, 2px); }
+}
+.screen-shake { animation: screenShake 0.45s ease-in-out; }
+
+/* ── Shared particle base ─────────────────────────────────── */
+.vfx-particle {
+    position: absolute;
+    pointer-events: none;
+    z-index: 200;
+    transform-origin: center;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TACKLE  –  white impact slash
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-tackle {
+    width: 5px; height: 70px;
+    background: linear-gradient(to bottom, transparent, #fff, transparent);
+    box-shadow: 0 0 12px #fff, 0 0 4px #adf;
+    border-radius: 3px;
+}
+@keyframes vfx-tackle-anim {
+    0%   { transform: scale(0.2) rotate(45deg); opacity:0; }
+    30%  { transform: scale(1.4) rotate(45deg); opacity:1; }
+    70%  { transform: scale(1.1) rotate(45deg); opacity:0.7; }
+    100% { transform: scale(0)   rotate(45deg); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FOCUS  –  golden pulsing ring
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-focus {
+    width: 60px; height: 60px;
+    border: 5px solid #ffd700;
+    border-radius: 50%;
+    box-shadow: 0 0 20px #ffd700, 0 0 40px #ffa500;
+}
+@keyframes vfx-focus-anim {
+    0%   { transform: scale(0.1); opacity:1; }
+    50%  { transform: scale(1.6); opacity:0.8; box-shadow: 0 0 40px #ffd700, 0 0 80px #ffa500; }
+    100% { transform: scale(2.2); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SOOTHING SCENT  –  green swirling mist orbs
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-soothing-scent {
+    width: 14px; height: 14px;
+    background: radial-gradient(circle, #c8ffb0 0%, #48b840 60%, transparent 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 14px #90ee90;
+}
+@keyframes vfx-soothing-scent-anim {
+    0%   { transform: translate(0,0)       scale(0.4); opacity:0; }
+    30%  { transform: translate(-25px,-40px) scale(1.2); opacity:1; }
+    60%  { transform: translate(20px,-80px)  scale(0.9); opacity:0.7; }
+    100% { transform: translate(-10px,-120px) scale(0.3); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   AROMA SLEEP  –  purple dream bubbles + ZZZ
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-aroma-sleep {
+    width: 18px; height: 18px;
+    background: radial-gradient(circle, #e0b8ff 0%, #7b42c8 60%, transparent 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 16px #9f60e0;
+}
+@keyframes vfx-aroma-sleep-anim {
+    0%   { transform: translate(0,0)         scale(0.5); opacity:0; }
+    25%  { transform: translate(15px,-50px)  scale(1.3); opacity:1; }
+    65%  { transform: translate(-10px,-100px) scale(1.0); opacity:0.6; }
+    100% { transform: translate(20px,-150px) scale(0.2); opacity:0; }
+}
+/* ZZZ text particle */
+.vfx-zzz {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 22px;
+    color: #c078ff;
+    text-shadow: 0 0 10px #9040d0, 0 0 20px #6020a0;
+}
+@keyframes vfx-zzz-anim {
+    0%   { transform: translate(0,0)   scale(0.6) rotate(-10deg); opacity:0; }
+    30%  { opacity: 1; }
+    100% { transform: translate(40px,-80px) scale(1.4) rotate(15deg); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   BONE CRUNCH  –  orange/yellow impact shards
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-bone-crunch {
+    width: 8px; height: 24px;
+    background: linear-gradient(to bottom, #ffe080, #d08830, #603010);
+    border-radius: 4px;
+    box-shadow: 0 0 10px #f8a020;
+}
+@keyframes vfx-bone-crunch-anim {
+    0%   { transform: translate(0,0) rotate(0deg)    scale(1); opacity:1; }
+    60%  { transform: translate(var(--tx,30px),var(--ty,-40px)) rotate(var(--rot,180deg)) scale(1.3); opacity:0.8; }
+    100% { transform: translate(var(--tx2,60px),var(--ty2,20px)) rotate(var(--rot2,360deg)) scale(0); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SANDSTORM  –  tan swirling sand blast
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-sandstorm {
+    width: 8px; height: 8px;
+    background: radial-gradient(circle, #f8e080 0%, #d4a84b 70%);
+    border-radius: 50%;
+    box-shadow: 0 0 8px #d4a84b;
+}
+@keyframes vfx-sandstorm-anim {
+    0%   { transform: translate(0,0) rotate(0deg) scale(0.5); opacity:0.9; }
+    50%  { transform: translate(var(--dx,60px), var(--dy,-20px)) rotate(540deg) scale(1.5); opacity:0.7; }
+    100% { transform: translate(var(--dx2,120px), var(--dy2,30px)) rotate(1080deg) scale(0); opacity:0; }
+}
+/* Wall of sand overlay */
+.vfx-sand-wall {
+    position: absolute;
+    top: 0; left: -20%;
+    width: 140%; height: 100%;
+    background: linear-gradient(to right, transparent 0%, rgba(212,168,75,0.35) 40%, rgba(180,130,40,0.5) 60%, transparent 100%);
+    pointer-events: none;
+    z-index: 190;
+}
+@keyframes vfx-sand-wall-anim {
+    0%   { transform: translateX(-100%); opacity:0; }
+    20%  { opacity:1; }
+    70%  { opacity:0.8; }
+    100% { transform: translateX(120%);  opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ORE SHIELD  –  grey-brown stone hexagons orbiting
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-ore-shield {
+    width: 20px; height: 20px;
+    background: linear-gradient(135deg, #c0a080 0%, #807060 50%, #504030 100%);
+    clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+    box-shadow: 0 0 12px #907850, 0 0 4px #ffd080;
+}
+@keyframes vfx-ore-shield-anim {
+    0%   { transform: translate(0,0) rotate(0deg) scale(0.2); opacity:0; }
+    20%  { opacity:1; }
+    50%  { transform: translate(var(--ox,0px),var(--oy,-60px)) rotate(180deg) scale(1.4); opacity:1; }
+    100% { transform: translate(var(--ox2,0px),var(--oy2,0px)) rotate(360deg) scale(0.8); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   BINARY STRIKE  –  cyan digital data fragments + screen flash
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-binary-strike {
+    width: 6px; height: 30px;
+    background: linear-gradient(to bottom, #00ffff, #0080ff, #0010a0);
+    box-shadow: 0 0 16px #00ffff, 0 0 8px #0080ff;
+    border-radius: 3px;
+}
+@keyframes vfx-binary-strike-anim {
+    0%   { transform: translateY(80px) rotate(var(--angle,0deg)) scale(0.3); opacity:0; }
+    25%  { opacity:1; }
+    60%  { transform: translateY(-40px) rotate(var(--angle,0deg)) scale(1.5); opacity:1; }
+    100% { transform: translateY(-120px) rotate(var(--angle,0deg)) scale(0); opacity:0; }
+}
+/* Cyan flash overlay */
+.vfx-cyber-flash {
+    position: absolute;
+    top:0; left:0; width:100%; height:100%;
+    background: radial-gradient(circle at 50% 40%, rgba(0,255,255,0.4) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 190;
+}
+@keyframes vfx-cyber-flash-anim {
+    0%   { opacity:0; }
+    10%  { opacity:1; }
+    60%  { opacity:0.6; }
+    100% { opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   COMPOUND SURGE  –  layered blue water waves
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-compound-surge {
+    width: 80px; height: 20px;
+    background: linear-gradient(to right, transparent, #38b0f8 30%, #0070c0 60%, transparent);
+    border-radius: 50%;
+    box-shadow: 0 0 18px #38b0f8;
+    opacity: 0.9;
+}
+@keyframes vfx-compound-surge-anim {
+    0%   { transform: scaleX(0.1) translateY(0px);   opacity:0; }
+    20%  { opacity:1; }
+    50%  { transform: scaleX(1.5) translateY(var(--wy,-20px)); opacity:0.9; }
+    100% { transform: scaleX(0.3) translateY(var(--wy2,-60px)); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MARKET CRASH  –  red downward arrows + dollar sign
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-market-crash {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 28px;
+    color: #ff2020;
+    text-shadow: 0 0 12px #ff4040, 0 0 6px #800000;
+}
+@keyframes vfx-market-crash-anim {
+    0%   { transform: translateY(-60px) scale(0.4); opacity:0; }
+    20%  { opacity:1; transform: translateY(-30px) scale(1.2); }
+    80%  { transform: translateY(60px) scale(1.1); opacity:0.8; }
+    100% { transform: translateY(100px) scale(0.6); opacity:0; }
+}
+.vfx-crash-arrow {
+    width: 0; height: 0;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-top: 28px solid #ff2020;
+    filter: drop-shadow(0 0 8px #ff4040);
+}
+@keyframes vfx-crash-arrow-anim {
+    0%   { transform: translateY(-80px) scale(0.2); opacity:0; }
+    30%  { opacity:1; transform: translateY(0) scale(1.3); }
+    100% { transform: translateY(60px)  scale(0.8); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SOLAR BURST  –  bright yellow-white radial explosion
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-solar-burst {
+    width: 10px; height: 10px;
+    background: radial-gradient(circle, #ffffff 0%, #ffe060 40%, #ff9000 80%, transparent 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 20px #ffe060, 0 0 40px #ffa020;
+}
+@keyframes vfx-solar-burst-anim {
+    0%   { transform: scale(0.1) rotate(var(--angle,0deg)); opacity:1; }
+    50%  { transform: scale(2.5) rotate(var(--angle,0deg)); opacity:1; box-shadow: 0 0 60px #ffe060, 0 0 120px #ff8000; }
+    100% { transform: scale(4.0) rotate(var(--angle,0deg)); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TIDAL WAVE  –  giant blue wave sweep
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-tidal-wave {
+    width: 160px; height: 60px;
+    background: linear-gradient(to right, transparent, #1060c8 20%, #38b0f8 50%, #1060c8 80%, transparent);
+    border-radius: 50% 50% 30% 30%;
+    box-shadow: 0 0 30px #38b0f8, 0 6px 20px #004488;
+}
+@keyframes vfx-tidal-wave-anim {
+    0%   { transform: translateX(-120%) scaleY(0.3); opacity:0; }
+    20%  { opacity:1; transform: translateX(-40%) scaleY(1); }
+    60%  { transform: translateX(30%) scaleY(1.2); opacity:1; }
+    100% { transform: translateX(120%) scaleY(0.4); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   IRON FORTRESS  –  metallic interlocking shields
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-iron-fortress {
+    width: 30px; height: 36px;
+    background: linear-gradient(160deg, #e8e0d0 0%, #a09080 40%, #605040 100%);
+    clip-path: polygon(15% 0%, 85% 0%, 100% 20%, 100% 70%, 50% 100%, 0% 70%, 0% 20%);
+    box-shadow: 0 0 16px #f0e0a0, 0 0 6px #c0a060;
+}
+@keyframes vfx-iron-fortress-anim {
+    0%   { transform: translate(var(--fx,0),80px) scale(0.3); opacity:0; }
+    30%  { opacity:1; transform: translate(var(--fx,0),0px) scale(1.2); }
+    70%  { transform: translate(var(--fx,0),-10px) scale(1); opacity:1; }
+    100% { transform: translate(var(--fx,0),-30px) scale(0.5); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   OVERLOAD  –  white-cyan electric explosion
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-overload {
+    width: 12px; height: 12px;
+    background: radial-gradient(circle, #ffffff 0%, #00ffff 40%, #0040c0 80%, transparent 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 24px #00ffff, 0 0 48px #0060ff;
+}
+@keyframes vfx-overload-anim {
+    0%   { transform: scale(0.1) rotate(var(--angle,0deg)); opacity:0.8; }
+    40%  { transform: scale(3) rotate(var(--angle,0deg)); opacity:1; }
+    100% { transform: scale(5) rotate(var(--angle,0deg)); opacity:0; }
+}
+/* Electric bolt lines */
+.vfx-bolt {
+    width: 4px; height: 50px;
+    background: linear-gradient(to bottom, #ffffff, #00ffff, transparent);
+    box-shadow: 0 0 12px #00ffff;
+    border-radius: 2px;
+}
+@keyframes vfx-bolt-anim {
+    0%   { transform: rotate(var(--angle,0deg)) scaleY(0); opacity:0; }
+    25%  { opacity:1; transform: rotate(var(--angle,0deg)) scaleY(1.4); }
+    60%  { transform: rotate(var(--angle,0deg)) scaleY(0.8); opacity:0.8; }
+    100% { transform: rotate(var(--angle,0deg)) scaleY(0); opacity:0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DUST STORM  –  dark orange/brown horizontal blast
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.vfx-dust-storm {
+    width: 10px; height: 10px;
+    background: radial-gradient(circle, #e08040 0%, #a05020 70%);
+    border-radius: 50%;
+    box-shadow: 0 0 10px #d06030;
+}
+@keyframes vfx-dust-storm-anim {
+    0%   { transform: translate(-200px, var(--dy,0)) scale(0.3) rotate(0deg); opacity:0; }
+    20%  { opacity:1; }
+    70%  { transform: translate(var(--endx,80px), var(--dy,0)) scale(1.6) rotate(540deg); opacity:0.8; }
+    100% { transform: translate(var(--endx2,200px), var(--dy2,20px)) scale(0) rotate(1080deg); opacity:0; }
+}
+/* Full dust wall overlay */
+.vfx-dust-wall {
+    position: absolute;
+    top:0; left:-10%;
+    width:120%; height:100%;
+    background: linear-gradient(to right, transparent, rgba(180,80,20,0.45) 30%, rgba(140,60,10,0.6) 55%, transparent);
+    pointer-events:none;
+    z-index:190;
+}
+@keyframes vfx-dust-wall-anim {
+    0%   { transform: translateX(-110%); opacity:0; }
+    15%  { opacity:1; }
+    75%  { opacity:0.9; }
+    100% { transform: translateX(120%); opacity:0; }
+}
+
+/* ── Leaf (Solar Burst / Soothing Scent shared base) ───────── */
+.vfx-leaf {
+    width: 6px; height: 14px;
+    background-color: #90ee90;
+    border-radius: 5px 0 5px 0;
+    box-shadow: 0 0 8px #90ee90;
+    opacity:0.85;
+}
+@keyframes shootLeaf {
+    0%   { transform: translateY(0) rotate(0deg) scale(0.5); opacity:0; }
+    50%  { opacity:1; transform: translateY(-40px) rotate(180deg) scale(1.5); }
+    100% { transform: translateY(60px) rotate(360deg) scale(0); opacity:0; }
+}
+.vfx-pollen {
+    width:4px; height:4px;
+    background-color: #9370db;
+    border-radius:50%;
+    box-shadow: 0 0 10px #cda434;
+    opacity:0.9;
+}
+@keyframes shootPollen {
+    0%   { transform:scale(1); opacity:0; }
+    50%  { opacity:1; transform:scale(4); }
+    100% { transform:scale(0); opacity:0; }
+}
+
+/* ── Rock/Normal legacy ────────────────────────────────────── */
+.vfx-normal {
+    width:5px; height:70px;
+    background: linear-gradient(to bottom, transparent, #fff, transparent);
+    box-shadow: 0 0 12px #fff;
+    border-radius: 3px;
+}
+.vfx-rock {
+    width:18px; height:18px;
+    background: linear-gradient(135deg,#d0b880,#808060);
+    clip-path: polygon(30% 0%,70% 0%,100% 30%,100% 70%,70% 100%,30% 100%,0% 70%,0% 30%);
+    box-shadow: 0 0 10px #c0a060;
+}
+
+/* ── Tooltips (unchanged) ─────────────────────────────────── */
+.move-info-icon {
+    display: inline-block;
+    flex-shrink: 0;
+    margin-left: 8px;
+    margin-right: 4px;
+    font-size: 14px;
+    font-family: sans-serif;
+    font-weight: bold;
+    cursor: help;
+    background: #484848;
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    border: 2px solid #a0a0a0;
+    position: relative;
+    box-sizing: border-box;
+}
+.move-info-icon:hover { background: #606060; }
+.move-tooltip {
+    visibility: hidden;
+    position: fixed;
+    bottom: 150px;
+    left: 45%;
+    transform: translateX(-50%);
+    background-color: rgba(20,20,20,0.95);
+    color: #fff;
+    text-align:left;
+    padding:12px;
+    border-radius:8px;
+    z-index:1000;
+    width:250px;
+    font-size:10px;
+    font-family:'Press Start 2P',monospace;
+    line-height:1.8;
+    border:2px solid white;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity 0.2s;
+    box-shadow:0 4px 10px rgba(0,0,0,0.5);
+}
+.move-tooltip strong { color:#ffd700; }
+.move-info-icon:hover .move-tooltip { visibility:visible; opacity:1; }

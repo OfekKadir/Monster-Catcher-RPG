@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monster Catcher RPG</title>
+    <link rel="stylesheet" href="style.css?v=65">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="game-container">
+        <!-- Background Layer for Battle DOF -->
+        <div id="battle-bg-layer"></div>
+        <!-- Main Game Canvas -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Cheat Menu -->
+        <div id="cheat-menu"
+            style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: 10px; z-index: 100; border: 2px solid #fff; border-radius: 5px;">
+            <label style="cursor: pointer;">
+                <input type="checkbox" id="cheat-bypass-gates" style="margin-right: 5px;">
+                Bypass Gates
+            </label>
+        </div>
+
+        <!-- Overworld UI -->
+        <div id="overworld-ui"
+            style="display: none; position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); width: 60%; background-color: #f8f8f8; border: 4px solid #484848; padding: 16px; font-family: 'Press Start 2P', monospace; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
+            <div id="overworld-text" style="font-size: 14px; line-height: 1.5; text-align: center;">Overworld
+                dialogue...</div>
+
+            <div id="healing-menu"
+                style="display: none; flex-direction: column; gap: 8px; margin-top: 16px; max-height: 200px; overflow-y: auto;">
+                <!-- Dynamically populated buttons -->
+            </div>
+        </div>
+
+        <!-- Battle Overlay -->
+        <div id="battle-ui" style="display: none; transition: transform 0.3s ease-in-out;">
+
+            <!-- VFX Layer -->
+            <div id="vfx-layer"
+                style="position: absolute; top:0; left:0; width:100%; height:50%; pointer-events: none; z-index: 50; overflow: hidden;">
+            </div>
+
+            <!-- Top Area: Enemy Info and Sprite -->
+            <div class="battle-top">
+                <div id="enemy-panel" class="status-panel animated-slide-down">
+                    <div class="creature-name"><span id="enemy-name">Wild Monster</span> <span id="enemy-level"
+                            style="font-size: 10px; color: #555;">Lv.1</span></div>
+                    <div class="hp-bar-container">
+                        <div class="hp-bar-fill" id="enemy-hp"></div>
+                    </div>
+                    <div class="hp-text" id="enemy-hp-text">15/15</div>
+                    <div class="ep-bar-container">
+                        <div class="ep-bar-fill" id="enemy-ep"></div>
+                    </div>
+                    <div class="hp-text" id="enemy-ep-text">20/20 EP</div>
+                    <div class="xp-bar-container">
+                        <div class="xp-bar-fill" id="enemy-xp"></div>
+                    </div>
+                    <div class="hp-text" id="enemy-xp-text">0/2 XP</div>
+                </div>
+                <div class="sprite-container" id="enemy-sprite-container">
+                    <!-- Procedurally generated or CSS sprite will go here -->
+                </div>
+            </div>
+
+            <!-- Bottom Area: Player Info and Sprite -->
+            <div class="battle-bottom">
+                <div class="sprite-container" id="player-sprite-container">
+                    <!-- Procedurally generated or CSS sprite will go here -->
+                </div>
+                <div id="player-panel" class="status-panel animated-slide-up">
+                    <div class="creature-name"><span id="player-name">Fire Starter</span> <span id="player-level"
+                            style="font-size: 10px; color: #555;">Lv.1</span></div>
+                    <div class="hp-bar-container">
+                        <div class="hp-bar-fill" id="player-hp"></div>
+                    </div>
+                    <div class="hp-text" id="player-hp-text">20/20</div>
+                    <div class="ep-bar-container">
+                        <div class="ep-bar-fill" id="player-ep"></div>
+                    </div>
+                    <div class="hp-text" id="player-ep-text">20/20 EP</div>
+                    <div class="xp-bar-container">
+                        <div class="xp-bar-fill" id="player-xp"></div>
+                    </div>
+                    <div class="hp-text" id="player-xp-text">0/2 XP</div>
+                </div>
+            </div>
+
+            <!-- Dialogue & Action Menu -->
+            <div id="dialogue-box">
+                <div id="dialogue-text">A wild monster appeared!</div>
+                <div id="action-menu" style="display: none;">
+                    <button class="action-btn" id="btn-fight">FIGHT</button>
+                    <button class="action-btn" id="btn-catch">CATCH</button>
+                    <button class="action-btn" id="btn-switch">SWITCH</button>
+                    <button class="action-btn" id="btn-run">RUN</button>
+                </div>
+                <!-- Party selection menu -->
+                <div id="party-menu" style="display: none;">
+                    <!-- Dynamically populated buttons -->
+                </div>
+                <!-- Moves selection menu -->
+                <div id="move-menu" style="display: none;">
+                    <!-- Dynamically populated moves -->
+                </div>
+            </div>
+
+            <!-- White fade flash overlay for transitions -->
+            <div id="battle-flash" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/data.js?v=65"></script>
+    <script src="js/engine.js?v=65"></script>
+    <script src="js/player.js?v=65"></script>
+    <script src="js/battle.js?v=65"></script>
+    <script src="js/main.js?v=65"></script>
+</body>
+
+</html>
